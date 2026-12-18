@@ -35,6 +35,19 @@ In addition to using the packer.pkr.hcl file you can also set some variables usi
 PROXMOX_PASSWORD=<scrubbed>
 ```
 
+### Proxmox permissions
+
+If you'd rather not build as `root@pam`, create a dedicated user and role. Run these on the Proxmox host. The privilege list is for Proxmox 9.x, as reported on 9.2 in [issue #8](https://github.com/dustinrue/proxmox-packer/issues/8); older releases use a different set of privileges.
+
+```
+pveum user add packer@pve --comment "Packer build user"
+pveum passwd packer@pve
+pveum role add PackerBuilderRole -privs "VM.Allocate VM.Clone VM.Audit VM.PowerMgmt VM.Console VM.GuestAgent.Audit VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate SDN.Use Sys.Audit"
+pveum acl modify / --user packer@pve --role PackerBuilderRole --propagate 1
+```
+
+Then set `proxmox_username` to `packer@pve`.
+
 ### Using the Makefile
 
 You can build the following templates by running:
@@ -118,3 +131,5 @@ There are a number of other variables you can set. You will notice these closely
 ## After the image is built
 
 Once the image is built you will want to adjust any remaining settings in the template including creating a cloud-init drive. A cloud-init drive _must_ be created for you to ssh into any new VMs you create. For details on how to do so visit [https://blog.dustinrue.com/proxmox-cloud-init/](https://blog.dustinrue.com/proxmox-cloud-init/).
+
+Before starting a new VM, add your SSH public key on its Cloud-Init tab. You can also set the user name there. If you leave it blank, log in as the image's default cloud-init user, for example `cloud-user`, `ubuntu` or `debian`.
